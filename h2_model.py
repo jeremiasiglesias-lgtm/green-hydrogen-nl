@@ -12,8 +12,8 @@
 #
 # To model another country: copy COUNTRY_TEMPLATE, fill in every value
 # with a source, and pass it to build_case(). Nothing else changes.
-# Sources for NL values: assumptions table in 01_core_model and
-# claude/project_brief.md. State: 11 Nov 2026.
+# Sources: assumptions table in notebooks/01_core_model.ipynb and
+# Docs/decision_log.md. State: 28 Nov 2026 (A1: capex scope, tax, indirect costs).
 # =====================================================================
 
 
@@ -26,7 +26,7 @@ PROJECT = {
     "discount_rate": 0.08,          # WACC, fraction (see decision log D3)
     "capacity_factor": 0.5,         # share of the year running; set per scenario (M3: optimum 0.9)
     "availability": 0.95,           # max share of the year the plant CAN run (maintenance); TO SOURCE
-    "indirect_cost_fraction": 0.0,  # extra project costs (land, permits, development) as share of capex; TO SOURCE (TNO gap)
+    "indirect_cost_fraction": 0.05, # owner's costs only; IEA capex already includes EPC + contingency (EPRI 2022: 4.5-6%); range 0.03-0.08
 }
 
 
@@ -35,7 +35,7 @@ PROJECT = {
 # ---------------------------------------------------------------------
 ALKALINE = {
     "technology": "Alkaline",
-    "capex_per_kw": 1950,                 # €/kW installed system, non-Chinese (IEA GHR 2026 via Argus)
+    "capex_per_kw": 1947,                 # €/kW installed incl. EPC + contingency: IEA GHR 2026 $1,900-2,500/kW midpoint / 1.130 USD/EUR (ECB 2025 avg); range 1681-2212
     "reference_capacity_kw": 100_000,     # size the capex figure applies to (decision log D6: assumed large-scale)
     "scale_exponent": 0.87,               # alkaline >10 MW (Energinet / Zauner et al.)
     "om_fraction": 0.03,                  # share of capex per year
@@ -72,7 +72,7 @@ NETHERLANDS = {
 
     # Electricity market
     "electricity_price": 87,                  # €/MWh, flat annual average 2025 (default when no hourly profile)
-    "electricity_tax_per_mwh": 0.0,           # €/MWh energy tax + levies for a large user; TO SOURCE
+    "electricity_tax_per_mwh": 0.0,           # €/MWh; exempt for electrolysis incl. purification + compression (Wbm art. 64)
     "grid_tariff_per_mw_year": 150_000,       # €/MW/yr, TenneT HV transport tariff (fits 100 MW)
     "grid_emission_factor": 0.262,            # kg CO2/kWh, average 2025 (Electricity Maps, flow-traced)
 
@@ -93,6 +93,31 @@ NETHERLANDS = {
 
 # Copy this, rename it (e.g. GERMANY) and fill every value WITH a source.
 COUNTRY_TEMPLATE = {key: None for key in NETHERLANDS}
+
+
+# ---------------------------------------------------------------------
+# Sourced (low, high) ranges for the sensitivity analysis (decision log D5)
+# One place for every notebook, so the tornado charts always agree.
+# A tuple (low, high) is like a list in round brackets that can't be changed.
+# capacity_factor has no range: it is an operating decision (Milestone 3).
+# ---------------------------------------------------------------------
+RANGES = {
+    "capex_per_kw":                (1681, 2212),      # €/kW, IEA $1,900-2,500 / 1.130 (D6)
+    "indirect_cost_fraction":      (0.03, 0.08),      # share of capex, owner's costs (D27)
+    "efficiency":                  (50.5, 57.6),      # kWh/kg
+    "om_fraction":                 (0.02, 0.05),      # share of capex per year
+    "discount_rate":               (0.04, 0.10),      # fraction
+    "lifetime":                    (20, 25),          # years
+    "electricity_price":           (77, 96),          # €/MWh, three post-crisis years
+    "scale_exponent":              (0.76, 1.0),       # -, no effect at the reference size
+    "stack_lifetime_h":            (50_000, 90_000),  # hours
+    "water_l_per_kg":              (9, 15),           # L/kg H2
+    "water_price_per_m3":          (0.85, 2.19),      # €/m³
+    "grid_tariff_per_mw_year":     (116_000, 150_000),# €/MW/yr, TenneT EHV-HV
+    "compressor_capex_per_kg_day": (108, 167),        # €/(kg/day)
+    "compression_kwh_per_kg":      (0.3, 2.5),        # kWh/kg
+    "compressor_lifetime_years":   (14, 20),          # years
+}
 
 
 # ---------------------------------------------------------------------
@@ -223,14 +248,17 @@ def run_checks():
     base = build_case()
     r = lcoh_breakdown(base)
     assert abs(sum(v for k, v in r.items() if k != "total") - r["total"]) < 1e-9
-    # Same LCOH as the 10 MW model of 9 Nov (€10.07/kg): all costs scale linearly with size
-    assert abs(r["total"] - 10.07) < 0.01, r["total"]
+    # Base LCOH after A1 (28 Nov 2026; was €10.07/kg before indirect costs). Update on purpose when inputs change.
+    assert abs(r["total"] - 10.18) < 0.01, r["total"]
     # 100 MW vs 10 MW without economies of scale: same LCOH
     small = build_case(capacity_kw=10_000, reference_capacity_kw=10_000, scale_exponent=1.0)
     assert abs(lcoh_from(small) - lcoh_from(base)) < 1e-9
     # EU low-price rule 2025: max(20, 0.36 x 74) = 26.64 €/MWh
     assert abs(rfnbo_price_threshold(base) - 26.64) < 1e-9
     assert base["capacity_factor"] <= base["availability"]
+    # Every base value lies inside its sourced range (check V7)
+    for name, (low, high) in RANGES.items():
+        assert low <= base[name] <= high, (name, base[name], low, high)
 
 
 run_checks()
