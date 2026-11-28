@@ -13,15 +13,18 @@ Choices and their reasons, and the version history, live in `decision_log.md`.
 | V4 | 6 Nov | Stack cost is zero when the stack outlives the plant (automatic check); 60,000 h stack gives one replacement in year ~13.7 | Passes |
 | V5 | 7 Nov | Each new cost predicted by hand before running (water ~€0.01/kg, grid €1.5M/yr ÷ ~0.8 million kg ≈ €1.87/kg) | Matches predictions |
 | V6 | 7 Nov | Grid tariff contribution (€1.87/kg) vs TNO 2024 (grid tariffs add > €2/kg in Dutch projects) | Consistent |
-| V7 | 9 Nov | Every base value lies inside its sourced (low, high) range (automatic check) | Passes |
+| V7 | 9 Nov | Every base value lies inside its sourced (low, high) range (automatic check; since 28 Nov in `run_checks()` of `h2_model.py`) | Passes |
 | V8 | 9 Nov | LCOH almost exactly proportional to efficiency: 10.07 × 47/54.6 = €8.67 by hand vs €8.70 from the model | Matches |
-| V9 | 9 Nov | TNO capex scenario (€13.16/kg) vs TNO's own base case for Dutch projects (€13.69/kg) | Close: model structure is sound; the gap with the base case comes from the capex input |
+| V9 | 9 Nov | TNO capex scenario (€13.16/kg, 10 MW plant, see C13) vs TNO's own base case for Dutch projects (€13.69/kg) | Close, but the comparison mixed plant sizes (C13); redo in A4 |
 | V10 | 10 Nov | Hourly price data: 8,760 hours, no missing hours | Passes |
 | V11 | 10 Nov | 2025 average day-ahead price vs published figure (Electricity Maps: €86.8/MWh) | Matches: €86.8 |
 | V12 | 11 Nov | Negative-price hours 2025 vs published figure (Synertics: 584) | Matches: 584 |
 | V13 | 11 Nov | Shared module at 100 MW reproduces earlier results (€10.07 base, €7.48 at CF 0.9, €6.40 at €1,000/kW) | Matches |
 | V14 | 11 Nov | Offshore wind capacity factor 2025 from ENTSO-E (0.377) vs typical values (~0.40–0.50) | Plausible |
 | V15 | 11 Nov | ENTSO-E average production vs installed capacity: solar 57 MW vs 29,282 MW; onshore 807 vs 7,178 MW; offshore 1,787 vs 4,739 MW | Confirms C7 |
+| V16 | 28 Nov | Capex input checked against IEA's own text (not a news article): $1,900–2,500/kW alkaline outside China, 2025; midpoint $2,200 ÷ 1.130 = €1,947/kW ≈ old €1,950 | Base value confirmed; scope label corrected (C12) |
+| V17 | 28 Nov | A1 effect on LCOH: indirect 5% on capex €2.48/kg → +€0.12/kg; model €10.07 → €10.18. Capex range €1,681–2,212/kW moves capex + O&M together → €9.73–10.64/kg | Matches hand calculation |
+| V18 | 28 Nov | Notebooks 01–02 now import `h2_model.py` and give €10.18/kg; notebook-03 results recomputed from the published average prices (CF 0.9 at €77.4/MWh; 1,211 h at −€1.6/MWh): with the old inputs this reproduces €7.47 (notebook: €7.48) and €18.93 | Matches; new values €7.54 and €19.36/kg, to confirm when notebook 03 is rerun |
 
 ## 2. Problems caught and fixed
 | # | Date | Problem | How it was caught | Fix |
@@ -37,25 +40,33 @@ Choices and their reasons, and the version history, live in `decision_log.md`.
 | C5 | 11 Nov | Green-hours rule applied as ≤ €20/MWh only; the EU rule is ≤ €20 OR < 0.36 × ETS price (≈ €26.6 in 2025) | Rereading the regulation during the project review | `rfnbo_price_threshold()`: 1,144 → 1,211 hours; €19.96 → €18.93/kg |
 | C6 | 11 Nov | Wrong hydrogen output figures in an explanation (10× too low) | Recalculated during the review | 10 MW makes ~160,000 kg/yr at CF 0.1 and ~1.44 million at CF 0.9 |
 | C7 | 11 Nov | ENTSO-E under-reports Dutch solar (CF 0.002) and onshore wind (CF 0.113): most of it is connected to regional grids, while installed capacity counts everything | Capacity factors compared with typical values (~0.10 and ~0.25–0.30); confirmed by V15 | 3b uses offshore wind only (D16); solar/onshore later from a weather-based source |
+| C12 | 28 Nov | Capex labelled "equipment only" and the IEA–TNO gap blamed on missing indirect costs. IEA says EPC and contingency are more than half of its installed capex, so adding them on top would have double-counted (~+€0.5/kg wrongly) | Reading the IEA source itself during A1 | Label corrected to installed incl. EPC + contingency; indirect costs = owner's costs only (5%); TNO gap left open for A4 |
+| C13 | 28 Nov | The TNO capex scenario (€13.16/kg) was still quoted after the base moved to 100 MW, but it had been calculated for a 10 MW plant with TNO's 100 MW price scaled up (C10). At 100 MW, with no extra owner's costs (TNO's figure is a full-project cost), it is €11.53/kg: the IEA–TNO gap is €1.35/kg, not ~€3/kg | Rerunning notebook 02 on the shared model | Notebook 02, brief and decision log corrected; V9 to be redone in A4 |
+| C14 | 28 Nov | Notebooks 01 and 02 kept their own copy of the model (10 MW, old inputs) and still printed €10.07 after the shared model changed | The A1 result did not show up in notebook 01 | Both notebooks import `h2_model.py` from GitHub; ranges moved into the module (`RANGES`) |
 
 ## 3. Known limitations
+**Scope: cost side only (added 12 Nov)**
+- The model calculates what hydrogen costs to produce, not what it is worth to a buyer. Research question 3 needs the comparison.
+- Not yet modelled: what a Dutch buyer avoids or gains by switching: grey hydrogen cost including the CO2 price (≈ €0.75/kg at €74/t × 10.13 kg CO2/kg), RED III penalties for missing the renewable-hydrogen quota, and renewable-fuel credits (HBE/ERE) for refineries.
+- Until then, the results (€10.18/kg base, €7.54/kg grid optimum, €19.36/kg certified green in low-price hours) show cost only and cannot say whether a project is competitive.
+
 **Data and sources**
 - One year of prices and production (2025); other years may give different results.
 - 15-minute prices averaged to hourly: slightly understates the value of flexibility.
 - Solar and onshore wind profiles not yet usable (C7).
 - Installed capacity taken at the start of 2025: capacity added during the year makes the offshore capacity factor slightly too high.
-- Some inputs rest on weak or second-hand sources: capex via a news article quoting the IEA (not the report itself); efficiency via a manufacturer citing BNEF; stack replacement cost (48%) from a single study on PEM; compressor capex is an EU programme target, not a market price.
+- Some inputs rest on weak or second-hand sources: efficiency via a manufacturer citing BNEF; stack replacement cost (48%) from a single study on PEM; compressor capex is an EU programme target, not a market price; owner's costs (5%) from one US study (EPRI 2022). Capex now checked against IEA's own text (V16), but IEA does not state the plant scale.
 
 **Costs not (yet) included or not yet sourced**
 - Hydrogen network entry tariff (input exists, value 0 until sourced).
-- Energy tax, levies, supplier and balancing fees on electricity (input exists, value 0; tax check still open).
-- Indirect project costs: land, permits, development, interest during construction (input exists, value 0; explains part of the IEA vs TNO capex gap).
-- Hydrogen storage for steady delivery to a buyer.
+- Supplier and balancing fees on electricity (not modelled). Energy tax resolved: electrolysis is exempt (D26).
+- Land, permits, development and interest during construction beyond the 5% owner's costs (D27). These do not close the IEA–TNO gap (C12, C13); the gap is for A4.
+- Hydrogen storage for steady delivery to a buyer (research questions 1–2, task A2).
 - Standby energy and restart costs; Guarantees of Origin for green routes.
 - Possible revenues: oxygen, waste heat.
 
 **Policy context not yet modelled**
-- Dutch grid tariffs apply in full to electrolysers, while Germany and Belgium exempt them; a Dutch exemption is under discussion. A policy lever for Milestone 4.
+- Dutch grid tariffs apply in full to electrolysers, while Germany and Belgium exempt them; a Dutch exemption is under discussion.
 
 **Physics and operation**
 - The plant switches on and off freely every hour: no minimum load or start-up time.
@@ -66,5 +77,5 @@ Choices and their reasons, and the version history, live in `decision_log.md`.
 - Levelised cost with a constant-price annuity (CRF), not a year-by-year cash flow; strictly, the discount rate should be a real rate.
 - One-at-a-time sensitivity: inputs that move together (gas price → power price and grey hydrogen cost) are not captured.
 - Perfect knowledge of day-ahead prices (realistic for the day-ahead market, not for longer horizons).
-- Capex scope: IEA equipment-based figure, assumed to refer to large-scale plants (D6, to verify).
+- Capex scope: IEA installed cost incl. EPC + contingency (D6, resolved 28 Nov); plant scale not stated by IEA, assumed large-scale. In the code the variable is still called `capex_equipment`: rename to `capex_installed` at release.
 - Emissions use the average grid factor; the marginal (gas plant) factor only as a stress test.
