@@ -53,11 +53,15 @@ STACK = {
 
 def faraday_efficiency(j: np.ndarray | float, p: dict = STACK) -> np.ndarray | float:
     """Share of the current that actually makes hydrogen, at current density j (A/cm2).
-
+   
     TODO: implement the Faraday efficiency equation from the module docstring.
     Watch the units: j is in A/cm2, f1 is in mA2/cm4.
     """
-    raise NotImplementedError
+    j_mA= j * 1000
+
+
+    return p["f2"] * (j_mA)**2 / (p["f1"] + (j_mA)**2)      
+    
 
 
 def ohmic_coefficient(p: dict = STACK) -> float:
