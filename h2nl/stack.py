@@ -127,4 +127,11 @@ def h2_output_kg(power_mw: np.ndarray, rated_mw: float, p: dict = STACK) -> tupl
 
     TODO: implement without a Python loop (look up np.interp and np.where).
     """
-    raise NotImplementedError
+    curve = load_curve(p)
+    share = np.minimum(power_mw / rated_mw, 1.0)
+    h2_share = np.interp(share, curve["load"], curve["h2"])
+    rated_kg = rated_mw * 1000 / p["system_kwh_per_kg_rated"]
+    running = share >= p["min_load"]
+    kg = np.where(running,rated_kg * h2_share , 0.0)
+    drawn = np.where(running, share*rated_mw, rated_mw*p["standby_share"])
+    return kg, drawn
