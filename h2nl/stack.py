@@ -102,7 +102,17 @@ def load_curve(p: dict = STACK, points: int = 2000) -> dict[str, np.ndarray]:
         proportional to stack power, so that the whole system needs
         system_kwh_per_kg_rated at full load.
     """
-    raise NotImplementedError
+    
+    j = np.linspace(1e-4, p["j_rated"], points)
+    jr = p["j_rated"]
+   
+    stack_power = (j * cell_voltage(j, p)) / (jr * cell_voltage(jr, p))
+    h2 = (j * faraday_efficiency(j, p)) / (jr * faraday_efficiency(jr, p))
+    load = p["bop_fixed_share"] + (1 - p["bop_fixed_share"]) * stack_power
+    kwh_per_kg = p["system_kwh_per_kg_rated"] * load / h2
+    
+      
+    return {"load": load, "h2": h2, "kwh_per_kg": kwh_per_kg}
 
 
 def h2_output_kg(power_mw: np.ndarray, rated_mw: float, p: dict = STACK) -> tuple[np.ndarray, np.ndarray]:
