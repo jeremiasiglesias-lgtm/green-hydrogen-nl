@@ -54,8 +54,8 @@ STACK = {
 def faraday_efficiency(j: np.ndarray | float, p: dict = STACK) -> np.ndarray | float:
     """Share of the current that actually makes hydrogen, at current density j (A/cm2).
 
-    TODO: implement eta(j) = f2 * (1000*j)**2 / (f1 + (1000*j)**2).
-    The factor 1000 converts A/cm2 to mA/cm2, the unit f1 is given in.
+    TODO: implement the Faraday efficiency equation from the module docstring.
+    Watch the units: j is in A/cm2, f1 is in mA2/cm4.
     """
     raise NotImplementedError
 
@@ -63,10 +63,8 @@ def faraday_efficiency(j: np.ndarray | float, p: dict = STACK) -> np.ndarray | f
 def ohmic_coefficient(p: dict = STACK) -> float:
     """Ohmic term r (ohm cm2), calibrated so the stack needs stack_kwh_per_kg_rated at j_rated.
 
-    TODO: rearrange e(j_rated) = K * V(j_rated) / eta(j_rated) for r:
-        V_needed = stack_kwh_per_kg_rated * eta(j_rated) / K
-        r = (V_needed - V_rev - s*log10(t*j_rated + 1)) / j_rated
-    Expected result: about 0.27 ohm cm2.
+    TODO: derive r yourself (on paper first) from the stack-energy and
+    cell-voltage equations in the module docstring, evaluated at j_rated.
     """
     raise NotImplementedError
 
@@ -92,14 +90,12 @@ def load_curve(p: dict = STACK, points: int = 2000) -> dict[str, np.ndarray]:
     once over a grid of j values and interpolating (np.interp) avoids solving an
     equation 8,760 times, and every step stays visible.
 
-    TODO (in this order):
-      1. j = np.linspace(small number, j_rated, points)
-      2. stack power share  = j*V(j) / (j_rated*V(j_rated))
-         hydrogen share     = j*eta(j) / (j_rated*eta(j_rated))
-      3. balance of plant: a fixed part (bop_fixed_share of rated power) plus a part
-         proportional to stack power, sized so the system needs system_kwh_per_kg_rated
-         at full load. Total load share = (1 - bop_fixed_share) * stack power share + bop_fixed_share
-      4. kwh_per_kg = system_kwh_per_kg_rated * load / hydrogen share
+    TODO: build the table over a grid of current densities up to j_rated.
+    Model choices to respect:
+      * stack power scales with j*V(j); hydrogen output scales with j*eta(j);
+      * balance of plant = a fixed part (bop_fixed_share of rated power) plus a part
+        proportional to stack power, so that the whole system needs
+        system_kwh_per_kg_rated at full load.
     """
     raise NotImplementedError
 
@@ -114,7 +110,6 @@ def h2_output_kg(power_mw: np.ndarray, rated_mw: float, p: dict = STACK) -> tupl
         a choice made in dispatch.py);
       * in between: hydrogen from the load curve, via np.interp.
 
-    TODO: implement with np.interp and np.where (no Python loop needed here).
-    Rated hydrogen output (kg/h) = rated_mw * 1000 / system_kwh_per_kg_rated.
+    TODO: implement without a Python loop (look up np.interp and np.where).
     """
     raise NotImplementedError

@@ -24,7 +24,7 @@ A techno-economic model in Python, built by Jeremías Iglesias González (BSc Ch
   - `01_core_model.ipynb`: cost of hydrogen and the assumptions table with all sources
   - `02_sensitivity.ipynb`: power price chart, tornado charts, plant size, IEA vs TNO capex, stress tests
   - `03_hourly_prices.ipynb`: 2025 hourly prices, best running hours, EU low-price rule, wind profiles
-- `Docs/project_brief.md`, `Docs/v2_plan.md`: task plan, methods and code structure for Version 2
+- `Docs/v2_plan.md`: methods and code structure for Version 2
 - `Docs/decision_log.md`: every modelling choice, why, and what would change it; version history
 - `Docs/checks_and_limitations.md`: validation checks, errors caught and fixed, known limitations
 
