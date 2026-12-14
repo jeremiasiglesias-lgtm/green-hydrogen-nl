@@ -79,7 +79,7 @@ def cell_voltage(j: np.ndarray | float, p: dict = STACK) -> np.ndarray | float:
 
     TODO: implement, using ohmic_coefficient(p) for r.
     """
-    raise NotImplementedError
+    return V_REVERSIBLE +  ohmic_coefficient(p) * j +p["s"]*np.log10(p["t"]*j +1)
 
 
 def load_curve(p: dict = STACK, points: int = 2000) -> dict[str, np.ndarray]:
