@@ -70,7 +70,8 @@ def ohmic_coefficient(p: dict = STACK) -> float:
     TODO: derive r yourself (on paper first) from the stack-energy and
     cell-voltage equations in the module docstring, evaluated at j_rated.
     """
-    raise NotImplementedError
+    V_total=  p["stack_kwh_per_kg_rated"]* faraday_efficiency(p["j_rated"], p)/ K_KWH_PER_KG_PER_V 
+    return (V_total- V_REVERSIBLE - p["s"]*np.log10(p["t"]*p["j_rated"] + 1))/p["j_rated"]  
 
 
 def cell_voltage(j: np.ndarray | float, p: dict = STACK) -> np.ndarray | float:
