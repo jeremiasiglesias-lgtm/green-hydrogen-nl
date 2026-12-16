@@ -53,11 +53,15 @@ STACK = {
 
 def faraday_efficiency(j: np.ndarray | float, p: dict = STACK) -> np.ndarray | float:
     """Share of the current that actually makes hydrogen, at current density j (A/cm2).
-
+   
     TODO: implement the Faraday efficiency equation from the module docstring.
     Watch the units: j is in A/cm2, f1 is in mA2/cm4.
     """
-    raise NotImplementedError
+    j_mA= j * 1000
+
+
+    return p["f2"] * (j_mA)**2 / (p["f1"] + (j_mA)**2)      
+    
 
 
 def ohmic_coefficient(p: dict = STACK) -> float:
@@ -66,7 +70,8 @@ def ohmic_coefficient(p: dict = STACK) -> float:
     TODO: derive r yourself (on paper first) from the stack-energy and
     cell-voltage equations in the module docstring, evaluated at j_rated.
     """
-    raise NotImplementedError
+    V_total=  p["stack_kwh_per_kg_rated"]* faraday_efficiency(p["j_rated"], p)/ K_KWH_PER_KG_PER_V 
+    return (V_total- V_REVERSIBLE - p["s"]*np.log10(p["t"]*p["j_rated"] + 1))/p["j_rated"]  
 
 
 def cell_voltage(j: np.ndarray | float, p: dict = STACK) -> np.ndarray | float:
@@ -74,7 +79,7 @@ def cell_voltage(j: np.ndarray | float, p: dict = STACK) -> np.ndarray | float:
 
     TODO: implement, using ohmic_coefficient(p) for r.
     """
-    raise NotImplementedError
+    return V_REVERSIBLE +  ohmic_coefficient(p) * j +p["s"]*np.log10(p["t"]*j +1)
 
 
 def load_curve(p: dict = STACK, points: int = 2000) -> dict[str, np.ndarray]:
@@ -97,7 +102,17 @@ def load_curve(p: dict = STACK, points: int = 2000) -> dict[str, np.ndarray]:
         proportional to stack power, so that the whole system needs
         system_kwh_per_kg_rated at full load.
     """
-    raise NotImplementedError
+    
+    j = np.linspace(1e-4, p["j_rated"], points)
+    jr = p["j_rated"]
+   
+    stack_power = (j * cell_voltage(j, p)) / (jr * cell_voltage(jr, p))
+    h2 = (j * faraday_efficiency(j, p)) / (jr * faraday_efficiency(jr, p))
+    load = p["bop_fixed_share"] + (1 - p["bop_fixed_share"]) * stack_power
+    kwh_per_kg = p["system_kwh_per_kg_rated"] * load / h2
+    
+      
+    return {"load": load, "h2": h2, "kwh_per_kg": kwh_per_kg}
 
 
 def h2_output_kg(power_mw: np.ndarray, rated_mw: float, p: dict = STACK) -> tuple[np.ndarray, np.ndarray]:
@@ -112,4 +127,11 @@ def h2_output_kg(power_mw: np.ndarray, rated_mw: float, p: dict = STACK) -> tupl
 
     TODO: implement without a Python loop (look up np.interp and np.where).
     """
-    raise NotImplementedError
+    curve = load_curve(p)
+    share = np.minimum(power_mw / rated_mw, 1.0)
+    h2_share = np.interp(share, curve["load"], curve["h2"])
+    rated_kg = rated_mw * 1000 / p["system_kwh_per_kg_rated"]
+    running = share >= p["min_load"]
+    kg = np.where(running,rated_kg * h2_share , 0.0)
+    drawn = np.where(running, share*rated_mw, rated_mw*p["standby_share"])
+    return kg, drawn

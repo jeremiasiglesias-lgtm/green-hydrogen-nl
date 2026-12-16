@@ -25,6 +25,7 @@ Choices and their reasons, and the version history, live in `decision_log.md`.
 | V16 | 28 Nov | Capex input checked against IEA's own text (not a news article): $1,900–2,500/kW alkaline outside China, 2025; midpoint $2,200 ÷ 1.130 = €1,947/kW ≈ old €1,950 | Base value confirmed; scope label corrected (C12) |
 | V17 | 28 Nov | A1 effect on LCOH: indirect 5% on capex €2.48/kg → +€0.12/kg; model €10.07 → €10.18. Capex range €1,681–2,212/kW moves capex + O&M together → €9.73–10.64/kg | Matches hand calculation |
 | V18 | 28 Nov | Notebooks 01–02 now import `h2_model.py` and give €10.18/kg; notebook-03 results recomputed from the published average prices (CF 0.9 at €77.4/MWh; 1,211 h at −€1.6/MWh): with the old inputs this reproduces €7.47 (notebook: €7.48) and €18.93 | Matches; new values €7.54 and €19.36/kg, to confirm when notebook 03 is rerun |
+| V19 | 16 Dec | Stack model (A2a) against the prototype in `v2_plan.md`: calibrated ohmic term r = 0.2721 Ω·cm²; system 54.6 kWh/kg at full load; best efficiency at 31% load, 51.35 kWh/kg (prototype 51.4 at 30%); 25% load gives 26.5% of rated H2; voltage never below 1.229 V and rising with current; energy per kg always above the LHV (33.33 kWh/kg). Five tests in `tests/test_my_stack.py` pass | Matches |
 
 ## 2. Problems caught and fixed
 | # | Date | Problem | How it was caught | Fix |
@@ -69,8 +70,8 @@ Choices and their reasons, and the version history, live in `decision_log.md`.
 - Dutch grid tariffs apply in full to electrolysers, while Germany and Belgium exempt them; a Dutch exemption is under discussion.
 
 **Physics and operation**
-- The plant switches on and off freely every hour: no minimum load or start-up time.
-- Constant efficiency: no degradation over stack life, no part-load curve yet (function exists, curve not sourced).
+- Minimum load (20%) and hot standby (2% of rated power) are modelled in `h2nl/stack.py` (A2a); start-up time and restart costs are not.
+- Part-load efficiency modelled with the Ulleberg (2003) curve (A2a). No degradation over stack life. Simplifications: reversible voltage at 25 °C (1.229 V) instead of ~1.18 V at 80 °C (only shifts the calibrated r); Ulleberg parameters s, t, f1, f2 still to verify against Table 1 of the paper.
 - Availability assumed at 95% (not yet sourced).
 
 **Method**
